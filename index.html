@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Validator - TekiDeki</title>
+<meta name="description" content="Validate email addresses locally with format check. No upload, no server.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root { --bg: #0b0f19; --fg: #e5e7eb; --muted: #94a3b8; --accent: #38bdf8; --card: #111827; --border: #1f2937; --ok: #22c55e; --err: #f87171; --input: #1f2937; }
+  .light { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #0ea5e9; --card: #ffffff; --border: #cbd5e1; --ok: #15803d; --err: #dc2626; --input: #ffffff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  body { line-height: 1.5; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  header { padding: 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.125rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+  .theme-toggle { background: none; border: 1px solid var(--border); color: var(--fg); padding: 0.4rem 0.6rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; }
+  .theme-toggle:hover { background: var(--border); }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 0.875rem; color: var(--muted); margin-bottom: 0.375rem; font-weight: 500; }
+  .form-group input { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9375rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; outline: none; width: 100%; }
+  .form-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  .bulk { background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1rem; }
+  .bulk textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem; outline: none; width: 100%; min-height: 150px; resize: vertical; }
+  .bulk textarea:focus { border-color: var(--accent); }
+  .result-card { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1.5rem; text-align: center; }
+  .status-badge { display: inline-block; padding: 0.375rem 0.75rem; border-radius: 2rem; font-size: 0.875rem; font-weight: 600; margin-bottom: 1rem; }
+  .status-valid { background: rgba(34,197,94,0.15); color: var(--ok); border: 1px solid rgba(34,197,94,0.3); }
+  .status-invalid { background: rgba(248,113,113,0.15); color: var(--err); border: 1px solid rgba(248,113,113,0.3); }
+  .result-big { font-size: 2rem; font-weight: 700; margin: 0.5rem 0; }
+  .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+  .detail-item { padding: 0.75rem; background: var(--input); border-radius: 0.5rem; text-align: center; }
+  .detail-item .val { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 700; color: var(--fg); display: block; font-size: 1.125rem; }
+  .detail-item .lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .btn-row { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; justify-content: center; }
+  button { background: var(--accent); color: #000; border: none; padding: 0.625rem 1rem; border-radius: 0.625rem; font-weight: 600; cursor: pointer; font-size: 0.9375rem; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: var(--border); color: var(--fg); }
+  footer { grid-column: 1 / -1; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .error-msg { color: var(--err); font-size: 0.8125rem; margin-top: 0.5rem; grid-column: 1 / -1; text-align: center; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.25rem; grid-column: 1 / -1; text-align: center; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Email Validator</h1>
+        <div class="subtitle">Validate email addresses locally with format check. No upload, no server.</div>
+      </div>
+      <div class="controls">
+        <button class="theme-toggle" id="themeToggle" aria-label="Switch theme">&#9728;</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div>
+      <div class="form-group">
+        <label>Email address</label>
+        <input type="email" id="emailInput" placeholder="name@example.com">
+      </div>
+      <div class="form-group bulk">
+        <label>Bulk validate (one email per line)</label>
+        <textarea id="bulkInput" placeholder="user1@example.com&#10;user2@example.org"></textarea>
+      </div>
+      <div id="errorMsg" class="error-msg"></div>
+    </div>
+    <div class="result-card">
+      <div id="statusBadge" class="status-badge status-invalid">Invalid</div>
+      <div id="resultText" class="result-big">-</div>
+      <div id="resultLabel" style="color:var(--muted); font-size:0.875rem; text-transform:uppercase; letter-spacing:0.05em;">Enter an email address</div>
+      <div class="details">
+        <div class="detail-item"><span class="val" id="detailLocal">-</span><span class="lbl">local part</span></div>
+        <div class="detail-item"><span class="val" id="detailDomain">-</span><span class="lbl">domain</span></div>
+        <div class="detail-item"><span class="val" id="detailTld">-</span><span class="lbl">TLD</span></div>
+        <div class="detail-item"><span class="val" id="detailBulkValid">0</span><span class="lbl">bulk valid</span></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="copyBtn">Copy email</button>
+      <button class="secondary" id="clearBtn">Clear</button>
+      <button class="secondary" id="downloadBtn">Download results</button>
+    </div>
+    <div class="hint">Validation runs in your browser. Nothing is sent to any server.</div>
+  </main>
+  <footer>
+    <div>TekiDeki - small, fast web tools. Privacy first.</div>
+    <div style="margin-left:auto;">
+      <a href="https://paypal.me/TekiDeki" target="_blank" rel="noopener">Sponsor</a>
+    </div>
+  </footer>
+
+<script>
+(function() {
+  'use strict';
+
+  var emailInput = document.getElementById('emailInput');
+  var bulkInput = document.getElementById('bulkInput');
+  var statusBadge = document.getElementById('statusBadge');
+  var resultText = document.getElementById('resultText');
+  var resultLabel = document.getElementById('resultLabel');
+  var detailLocal = document.getElementById('detailLocal');
+  var detailDomain = document.getElementById('detailDomain');
+  var detailTld = document.getElementById('detailTld');
+  var detailBulkValid = document.getElementById('detailBulkValid');
+  var errorMsg = document.getElementById('errorMsg');
+  var copyBtn = document.getElementById('copyBtn');
+  var clearBtn = document.getElementById('clearBtn');
+  var downloadBtn = document.getElementById('downloadBtn');
+
+  var EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+
+  function validate(email) {
+    if (!email || email.length === 0) return { valid: false, reason: 'empty' };
+    if (email.length > 254) return { valid: false, reason: 'too long' };
+    if (!EMAIL_REGEX.test(email)) return { valid: false, reason: 'format' };
+    var parts = email.split('@');
+    if (parts.length !== 2) return { valid: false, reason: 'format' };
+    var local = parts[0];
+    var domain = parts[1];
+    if (local.length === 0 || local.length > 64) return { valid: false, reason: 'local part' };
+    if (domain.length === 0) return { valid: false, reason: 'domain' };
+    var labels = domain.split('.');
+    if (labels.length < 2) return { valid: false, reason: 'no TLD' };
+    var tld = labels[labels.length - 1];
+    if (tld.length < 2 || tld.length > 63) return { valid: false, reason: 'TLD' };
+    return { valid: true, local: local, domain: domain, tld: tld };
+  }
+
+  function showResult(email, res) {
+    if (res.valid) {
+      statusBadge.className = 'status-badge status-valid';
+      statusBadge.textContent = 'Valid';
+      resultText.textContent = email;
+      resultLabel.textContent = 'valid email address';
+      resultText.style.color = varGet('--ok');
+      detailLocal.textContent = res.local;
+      detailDomain.textContent = res.domain;
+      detailTld.textContent = res.tld;
+    } else {
+      statusBadge.className = 'status-badge status-invalid';
+      statusBadge.textContent = 'Invalid';
+      resultText.textContent = email || '(empty)';
+      resultLabel.textContent = 'invalid email address';
+      resultText.style.color = varGet('--err');
+      detailLocal.textContent = '-';
+      detailDomain.textContent = '-';
+      detailTld.textContent = '-';
+    }
+  }
+
+  function varGet(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function processBulk() {
+    var text = bulkInput.value;
+    if (!text || text.trim() === '') {
+      detailBulkValid.textContent = '0';
+      return;
+    }
+    var lines = text.split(/\r\n|\r|\n/).map(function(l) { return l.trim(); }).filter(function(l) { return l !== ''; });
+    var validCount = 0;
+    lines.forEach(function(email) {
+      if (validate(email).valid) validCount++;
+    });
+    detailBulkValid.textContent = validCount + ' / ' + lines.length;
+  }
+
+  emailInput.addEventListener('input', function() {
+    var email = this.value.trim();
+    var res = validate(email);
+    showResult(email, res);
+    errorMsg.textContent = '';
+  });
+
+  bulkInput.addEventListener('input', processBulk);
+
+  copyBtn.addEventListener('click', function() {
+    var email = emailInput.value.trim();
+    if (!email) return;
+    navigator.clipboard.writeText(email).then(function() {
+      var old = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      setTimeout(function() { copyBtn.textContent = old; }, 1200);
+    });
+  });
+
+  clearBtn.addEventListener('click', function() {
+    emailInput.value = '';
+    bulkInput.value = '';
+    statusBadge.className = 'status-badge status-invalid';
+    statusBadge.textContent = 'Invalid';
+    resultText.textContent = '-';
+    resultLabel.textContent = 'Enter an email address';
+    resultText.style.color = '';
+    detailLocal.textContent = '-';
+    detailDomain.textContent = '-';
+    detailTld.textContent = '-';
+    detailBulkValid.textContent = '0';
+    errorMsg.textContent = '';
+  });
+
+  downloadBtn.addEventListener('click', function() {
+    var text = bulkInput.value;
+    if (!text || text.trim() === '') {
+      errorMsg.textContent = 'Nothing to download.';
+      return;
+    }
+    var lines = text.split(/\r\n|\r|\n/).map(function(l) { return l.trim(); }).filter(function(l) { return l !== ''; });
+    var results = lines.map(function(email) {
+      var res = validate(email);
+      return email + '\t' + (res.valid ? 'valid' : 'invalid');
+    }).join('\n');
+    var blob = new Blob([results], { type: 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'email-validation-results.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    document.documentElement.classList.toggle('light');
+  });
+})();
+</script>
+</body>
+</html>
